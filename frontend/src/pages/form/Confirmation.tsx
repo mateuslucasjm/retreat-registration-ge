@@ -1,15 +1,16 @@
 import { useFormContext } from "@/contexts/FormContext.tsx";
 import styles from "./Form.module.css";
 import { FormHeader } from "@/components/form/FormHeader.tsx";
+import { isIsentoPorIdade } from "@/utils/formUtils";
 
 function Confirmation() {
   const { form } = useFormContext();
-  const isIsento = form.age === "0-5";
+  const isIsento = isIsentoPorIdade(form.age);
 
   return (
     <div className={styles.container}>
       <div className={styles.formWrapper}>
-        <FormHeader imageSrc="/retiro.jpeg" title="" />
+        <FormHeader imageSrc="/retiroverao.jpeg" title="Retiro de verão" />
         <div className={styles.form} style={{ textAlign: "center" }}>
           <h2>Obrigado! Sua inscrição foi finalizada. 🎉</h2>
 

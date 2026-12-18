@@ -25,7 +25,11 @@ export const WelcomeImageModal: FC<WelcomeImageModalProps> = ({
           sx: {
             m: { xs: 1.5, sm: 2 },
             width: "100%",
-            maxWidth: { xs: "min(380px, calc(100vw - 24px))", sm: 400, md: 420 },
+            maxWidth: {
+              xs: "min(380px, calc(100vw - 24px))",
+              sm: 400,
+              md: 420,
+            },
             borderRadius: { xs: 2.5, sm: 3 },
             overflow: "hidden",
             bgcolor: "background.paper",
@@ -53,7 +57,7 @@ export const WelcomeImageModal: FC<WelcomeImageModalProps> = ({
       >
         <CloseIcon fontSize="small" />
       </IconButton>
-      <DialogContent
+      {/* <DialogContent
         sx={{
           p: 0,
           position: "relative",
@@ -75,7 +79,7 @@ export const WelcomeImageModal: FC<WelcomeImageModalProps> = ({
             verticalAlign: "bottom",
           }}
         />
-      </DialogContent>
+      </DialogContent> */}
     </Dialog>
   );
 };

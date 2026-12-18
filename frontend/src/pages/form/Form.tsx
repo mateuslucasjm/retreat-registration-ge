@@ -19,12 +19,20 @@ import {
 
 import { useFormContext } from "@/contexts/FormContext";
 import { useGoogleSheets } from "@/hooks/useGoogleSheets";
-import { formatCPF, formatPhone } from "@/utils/formUtils";
+import {
+  formatCPF,
+  formatPhone,
+  getValorPorIdade,
+  isIsentoPorIdade,
+  parseAge,
+} from "@/utils/formUtils";
 import { type FormEvent, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import styles from "./Form.module.css";
 
 function Form() {
+  const navigate = useNavigate();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [serverDate, setServerDate] = useState<Date | null>(null);
   const { sendData } = useGoogleSheets();
@@ -37,7 +45,7 @@ function Form() {
   const lodgingOptions = isPonteNova
     ? ["Barraca", "Casa própria"]
     : ["Barraca", "Casa própria", "Alojamento"];
-  const billingTypeOptions = ["UNDEFINED", "BOLETO", "PIX"];
+  const billingTypeOptions = ["UNDEFINED", "BOLETO", "CREDIT_CARD", "PIX"];
 
   const [municipios, setMunicipios] = useState<
     { id: number; nome: string; estado: string; label: string }[]
@@ -57,15 +65,6 @@ function Form() {
     }
   }, [form.city, form.lodging, setForm]);
 
-  const monthInstallmentsMap: Record<number, number> = {
-    12: 5,
-    1: 5,
-    2: 4,
-    3: 3,
-    4: 2,
-    5: 1,
-  };
-
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState("");
   const [snackbarSeverity, setSnackbarSeverity] = useState<"info" | "error">(
@@ -80,35 +79,34 @@ function Form() {
     fetchServerTime();
   }, []);
 
-  const getValorPromocional = (data: Date) => {
-    const primeiroLoteFim = new Date("2026-02-28T23:59:59");
-    const segundoLoteFim = new Date("2026-05-31T23:59:59");
-
-    if (data <= primeiroLoteFim) return 320;
-    if (data <= segundoLoteFim) return 350;
-    return 350;
-  };
-
-  const valorAtual = serverDate ? getValorPromocional(serverDate) : 0;
+  const valorAtual = getValorPorIdade(form.age, form.billingType);
+  const isIsento = isIsentoPorIdade(form.age);
   const dueDate =
     serverDate?.toISOString().split("T")[0] ||
     new Date().toISOString().split("T")[0];
 
-  const currentMonth = serverDate
-    ? serverDate.getMonth() + 1
-    : new Date().getMonth() + 1;
-  const maxInstallments = monthInstallmentsMap[currentMonth] || 1;
+  const maxInstallments = 3;
   const installmentCountOptions = Array.from(
     { length: maxInstallments },
     (_, i) => i + 1,
   );
 
   const handleChange = (name: string, value: string | number | null) => {
-    setForm({ [name]: value });
-
     if (name === "billingType" && value !== "CREDIT_CARD") {
-      setForm({ installmentCount: null });
+      setForm({ billingType: String(value ?? ""), installmentCount: null });
+      return;
     }
+
+    if (name === "age" && isIsentoPorIdade(String(value ?? ""))) {
+      setForm({
+        age: String(value ?? ""),
+        billingType: "",
+        installmentCount: null,
+      });
+      return;
+    }
+
+    setForm({ [name]: value });
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -121,17 +119,14 @@ function Form() {
         setSnackbarMessage("Preencha nome, CPF e e-mail corretamente.");
         setSnackbarSeverity("error");
         setSnackbarOpen(true);
-        setIsSubmitting(false);
         return;
       }
 
-      if (!form.age || Number(form.age) < 15) {
-        setSnackbarMessage(
-          "É permitido apenas inscrições a partir de 15 anos.",
-        );
+      const idade = parseAge(form.age);
+      if (idade === null || valorAtual === null) {
+        setSnackbarMessage("Informe uma idade válida.");
         setSnackbarSeverity("error");
         setSnackbarOpen(true);
-        setIsSubmitting(false);
         return;
       }
 
@@ -139,6 +134,51 @@ function Form() {
 
       if (!cidadeValida) {
         setSnackbarMessage("Selecione uma cidade válida da lista.");
+        setSnackbarSeverity("error");
+        setSnackbarOpen(true);
+        return;
+      }
+
+      if (isIsento) {
+        const payload = {
+          resumo: {
+            ...form,
+            customer: "",
+            paymentId: "",
+            invoiceUrl: "",
+            status: "ISENTO",
+            valor: 0,
+            billingType: "ISENTO",
+          },
+          pagamentos: [],
+        };
+
+        await sendData(payload);
+
+        setForm({
+          ...form,
+          customer: "",
+          paymentId: "",
+          invoiceUrl: "",
+          status: "ISENTO",
+        });
+
+        setSnackbarMessage("Inscrição gratuita enviada com sucesso!");
+        setSnackbarSeverity("info");
+        setSnackbarOpen(true);
+        navigate("/confirmacao");
+        return;
+      }
+
+      if (!form.billingType) {
+        setSnackbarMessage("Selecione a forma de pagamento.");
+        setSnackbarSeverity("error");
+        setSnackbarOpen(true);
+        return;
+      }
+
+      if (form.billingType === "CREDIT_CARD" && !form.installmentCount) {
+        setSnackbarMessage("Selecione o número de parcelas.");
         setSnackbarSeverity("error");
         setSnackbarOpen(true);
         return;
@@ -156,20 +196,15 @@ function Form() {
       const customer = customerResponse.id;
 
       const installmentCount =
-        form.billingType === "CREDIT_CARD" ? form.installmentCount! : null;
-
-      const paymentPayload =
-        form.billingType === "CREDIT_CARD"
-          ? { totalValue: valorAtual, installmentCount }
-          : { value: valorAtual };
+        form.billingType === "CREDIT_CARD" ? form.installmentCount : null;
 
       // 2. Criar pagamento
       const lastPayment = await asaas.createPayment(
         customer,
         form.billingType,
         dueDate,
-        paymentPayload.installmentCount ?? null,
-        paymentPayload.totalValue ?? paymentPayload.value,
+        installmentCount,
+        valorAtual,
       );
 
       if (!lastPayment || !lastPayment.invoiceUrl) {
@@ -230,9 +265,12 @@ function Form() {
       // 8. Redirecionar para pagamento
       window.location.href = lastPayment.invoiceUrl;
     } catch (err: any) {
-      console.error("Erro no envio:", err);
+      console.error("Erro no envio:", err.response?.data || err);
+      const asaasError = err.response?.data?.errors?.[0]?.description;
       setSnackbarMessage(
-        err.response?.data?.message ||
+        asaasError ||
+          err.response?.data?.message ||
+          err.response?.data?.error ||
           err.message ||
           "Erro ao enviar formulário",
       );
@@ -251,29 +289,48 @@ function Form() {
         {/* COLUNA ESQUERDA */}
         <div className={styles.leftColumn}>
           <FormHeader
-            imageSrc="/ge-image.jpeg"
-            title="Retiro Geração Eleita em Ponte Nova - 2026"
+            imageSrc="/retiroverao.jpeg"
+            title="Retiro de verão"
             subtitle={
               <>
                 <div>
                   <span style={{ color: "#22669A", fontWeight: "bold" }}>
                     Data:{" "}
                   </span>
-                  04/06/2026 a 07/06/2026
+                  06/02/2027 a 08/02/2027
                 </div>
                 <div>
                   <span style={{ color: "#22669A", fontWeight: "bold" }}>
-                    Valor Atual:
-                  </span>{" "}
-                  R$
-                  {valorAtual},00
+                    Local:{" "}
+                  </span>
+                  Sítio Trindade
                 </div>
                 <div>
                   <span style={{ color: "#22669A", fontWeight: "bold" }}>
-                    Idade mínima:
-                  </span>{" "}
-                  15 anos
+                    Valores (PIX/Boleto):{" "}
+                  </span>
+                  0 a 5 anos: Gratuito | 6 a 12 anos: R$ 90,00 | 13+ anos: R$
+                  180,00
                 </div>
+                <div>
+                  <span style={{ color: "#22669A", fontWeight: "bold" }}>
+                    Valores (Cartão até 3x):{" "}
+                  </span>
+                  6 a 12 anos: R$ 95,00 | 13+ anos: R$ 190,00
+                </div>
+                {valorAtual !== null && (
+                  <div>
+                    <span style={{ color: "#22669A", fontWeight: "bold" }}>
+                      Valor da inscrição:
+                    </span>{" "}
+                    {valorAtual === 0
+                      ? "Gratuito (0 a 5 anos)"
+                      : form.billingType === "CREDIT_CARD" &&
+                          form.installmentCount
+                        ? `R$ ${valorAtual},00 (${form.installmentCount}x no cartão)`
+                        : `R$ ${valorAtual},00`}
+                  </div>
+                )}
               </>
             }
           />
@@ -381,15 +438,29 @@ function Form() {
             onChange={handleChange}
           />
 
-          <SelectField
-            label="Forma de Pagamento"
-            name="billingType"
-            value={form.billingType}
-            options={billingTypeOptions}
-            onChange={handleChange}
-          />
+          {isIsento ? (
+            <p
+              style={{
+                color: "#22669A",
+                fontWeight: 500,
+                fontSize: "0.95rem",
+                margin: "8px 0",
+              }}
+            >
+              Inscrição gratuita para crianças de 0 a 5 anos (não é necessário
+              selecionar forma de pagamento).
+            </p>
+          ) : (
+            <SelectField
+              label="Forma de Pagamento"
+              name="billingType"
+              value={form.billingType}
+              options={billingTypeOptions}
+              onChange={handleChange}
+            />
+          )}
 
-          {form.billingType === "CREDIT_CARD" && (
+          {!isIsento && form.billingType === "CREDIT_CARD" && (
             <NumberSelectField
               label={`Número de Parcelas (até ${maxInstallments}x)`}
               name="installmentCount"

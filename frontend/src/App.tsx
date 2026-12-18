@@ -8,15 +8,14 @@ import { WelcomeImageModal } from "@/components/WelcomeImageModal.tsx";
 function App() {
   const location = useLocation();
   const [welcomeDismissed, setWelcomeDismissed] = useState(false);
-  const showWelcomeModal =
-    location.pathname === "/" && !welcomeDismissed;
+  const showWelcomeModal = location.pathname === "/" && !welcomeDismissed;
 
   return (
     <>
-      <WelcomeImageModal
+      {/*<WelcomeImageModal
         open={showWelcomeModal}
         onClose={() => setWelcomeDismissed(true)}
-      />
+      />*/}
       <Routes>
         <Route path="/" element={<Form />} />
         <Route path="/confirmacao" element={<Confirmation />} />

@@ -5,6 +5,13 @@ dotenv.config();
 const ASAAS_API = process.env.ASAAS_API
 const ASAAS_KEY = process.env.API_KEY_SAAS;
 
+function handleAsaasError(res, action, err) {
+  console.error(`Erro ao ${action} no Asaas:`, err.response?.data || err.message);
+  return res
+    .status(err.response?.status || 500)
+    .json(err.response?.data || err.message);
+}
+
 class AsaasController {
   static async createClient(req, res) {
     try {
@@ -17,9 +24,7 @@ class AsaasController {
       });
       res.json(response.data);
     } catch (err) {
-      res
-        .status(err.response?.status || 500)
-        .json(err.response?.data || err.message);
+      handleAsaasError(res, "criar cliente", err);
     }
   }
 
@@ -34,9 +39,7 @@ class AsaasController {
       });
       res.json(response.data);
     } catch (err) {
-      res
-        .status(err.response?.status || 500)
-        .json(err.response?.data || err.message);
+      handleAsaasError(res, "criar cobrança", err);
     }
   }
 
@@ -53,9 +56,7 @@ class AsaasController {
       });
       res.json(response.data.data);
     } catch (err) {
-      res
-        .status(err.response?.status || 500)
-        .json(err.response?.data || err.message);
+      handleAsaasError(res, "listar cobranças", err);
     }
   }
 }

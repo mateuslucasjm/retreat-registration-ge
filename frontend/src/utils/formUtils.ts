@@ -33,3 +33,43 @@ export function formatPhone(value: string): string {
   if (digits.length <= 7) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
   return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
 }
+
+/**
+ * Parses a numeric age string into a non-negative integer, or null if empty/invalid.
+ */
+export function parseAge(value: string): number | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+
+  const parsed = Number(trimmed);
+  if (!Number.isInteger(parsed) || parsed < 0) return null;
+
+  return parsed;
+}
+
+/**
+ * Returns the retreat fee based on participant age and billing type:
+ * - 0-5: 0 (free)
+ * - 6-12: 95 on CREDIT_CARD, 90 otherwise
+ * - 13+: 190 on CREDIT_CARD, 180 otherwise
+ */
+export function getValorPorIdade(
+  ageValue: string,
+  billingType?: string,
+): number | null {
+  const age = parseAge(ageValue);
+  if (age === null) return null;
+  if (age <= 5) return 0;
+
+  const isCreditCard = billingType === "CREDIT_CARD";
+  if (age <= 12) return isCreditCard ? 95 : 90;
+  return isCreditCard ? 190 : 180;
+}
+
+/**
+ * Returns true when the participant is 0 to 5 years old (exempt from payment).
+ */
+export function isIsentoPorIdade(ageValue: string): boolean {
+  const age = parseAge(ageValue);
+  return age !== null && age <= 5;
+}

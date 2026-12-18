@@ -8,65 +8,36 @@ export const RetreatInfo = () => {
           VALOR DO RETIRO:
         </strong>
         <br />
-        1º LOTE: até 28/02/2026 – R$ 320,00
+        0 a 5 anos – Gratuito
         <br />
-        2º LOTE: 01/03/2026 até 20/05/2026 – R$ 350,00
+        6 a 12 anos – R$ 90,00 (PIX ou boleto) | R$ 95,00 (cartão)
+        <br />
+        13 anos ou mais – R$ 180,00 (PIX ou boleto) | R$ 190,00 (cartão)
         <br />
         <br />
         <strong style={{ color: "#22669A", fontWeight: "bold" }}>
           FORMA DE PAGAMENTO:
         </strong>
         <br />
-        PIX, boleto ou cartão
-        <br />
-        01/02 até 28/02 → até{" "}
-        <strong style={{ color: "#22669A", fontWeight: "bold" }}>4x</strong> no
-        cartão
-        <br />
-        01/03 até 31/03 → até{" "}
-        <strong style={{ color: "#22669A", fontWeight: "bold" }}>3x</strong> no
-        cartão
-        <br />
-        01/04 até 30/04 → até{" "}
-        <strong style={{ color: "#22669A", fontWeight: "bold" }}>2x</strong> no
-        cartão
-        <br />
-        01/05 até 10/05 → até{" "}
-        <strong style={{ color: "#22669A", fontWeight: "bold" }}>1x</strong> no
-        cartão
-        <br />
-        11/05 até 15/05 → apenas 
-        <strong style={{ color: "#22669A", fontWeight: "bold" }}> PIX </strong> ou 
-        <strong style={{ color: "#22669A", fontWeight: "bold" }}> boleto </strong> 
+        PIX, boleto ou cartão de crédito (em até 3x)
         <br />
         <br />
         <strong style={{ color: "#22669A", fontWeight: "bold" }}>
           DATAS DO RETIRO:
         </strong>
         <br />
-        Quinta – 04/06/2026
+        Sábado – 06/02/2027
         <br />
-        Sexta – 05/06/2026
+        Domingo – 07/02/2027
         <br />
-        Sábado – 06/06/2026
-        <br />
-        Domingo – 07/06/2026
+        Segunda – 08/02/2027
         <br />
         <br />
-        <strong style={{ color: "#22669A", fontWeight: "bold" }}>
-          INFORMAÇÕES:
-        </strong>
+        <strong style={{ color: "#22669A", fontWeight: "bold" }}>LOCAL:</strong>
         <br />
-        Danth Duarte - (31) 9 9477-2140
+        Sítio Trindade
         <br />
         <br />
-        <strong style={{ color: "#22669A", fontWeight: "bold" }}>
-          GRUPO DO GE (WHATSAPP):
-        </strong>
-        <br />
-        <a href="https://chat.whatsapp.com/Kpd1H7HBGtbIahIlC9B4RT?mode=gi_t">
-          Clique aqui
-        </a>
         <br />
       </p>
     </div>

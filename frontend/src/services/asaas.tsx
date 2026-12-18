@@ -44,7 +44,11 @@ export const asaas = {
         dueDate,
       };
 
-      if (billingType === "CREDIT_CARD") {
+      if (
+        billingType === "CREDIT_CARD" &&
+        installmentCount &&
+        installmentCount > 1
+      ) {
         payload.totalValue = value;
         payload.installmentCount = installmentCount;
       } else {

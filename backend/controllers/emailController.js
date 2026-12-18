@@ -8,10 +8,10 @@ dotenv.config();
 const transporter = nodemailer.createTransport({
   host: "smtp-relay.brevo.com",
   port: 587,
-  secure: false, 
+  secure: false,
   auth: {
-    user: "9b30fd001@smtp-brevo.com", 
-    pass: process.env.BREVO_SMTP_KEY, 
+    user: process.env.BREVO_SMTP_USER || "c966ec001@smtp-brevo.com",
+    pass: process.env.BREVO_SMTP_KEY,
   },
 });
 
@@ -26,7 +26,7 @@ class EmailController {
 
       const templatePath = path.join(
         __dirname,
-        "../templates/email/invoiceTemplate.html"
+        "../templates/email/invoiceTemplate.html",
       );
 
       let htmlTemplate = fs.readFileSync(templatePath, "utf8");
@@ -34,8 +34,13 @@ class EmailController {
         .replace(/{{name}}/g, name)
         .replace(/{{invoiceUrl}}/g, invoiceUrl);
 
+      const fromEmail =
+        process.env.BREVO_FROM_EMAIL || "italoferraz100@gmail.com";
+      const fromName =
+        process.env.BREVO_FROM_NAME || "Igreja de Cristo em Ponte Nova";
+
       await transporter.sendMail({
-        from: '"Igreja de Cristo em Ponte Nova" <igrejaempninscricao@gmail.com>',
+        from: `"${fromName}" <${fromEmail}>`,
         to: `${name} <${email}>`,
         subject: "Olá, uma cobrança foi gerada para você",
         html: htmlTemplate,
